@@ -146,3 +146,53 @@ fn monitor_exposes_status_temperature() -> Result<(), Box<dyn std::error::Error>
     assert!(temp.is_number() || temp.is_null());
     Ok(())
 }
+
+#[test]
+fn passive_diagnostics_formats() -> Result<(), Box<dyn std::error::Error>> {
+    for (cmd, field) in [
+        ("errors", "status"),
+        ("stability", "curve_status"),
+        ("stretching", "threads"),
+        ("cores", "cores"),
+        ("x3d", "l3_domains"),
+        ("throttling", "available"),
+    ] {
+        let out = cli().args([cmd, "--json"]).output()?;
+        assert!(out.status.success(), "{cmd}");
+        let value: serde_json::Value = serde_json::from_slice(&out.stdout)?;
+        assert!(value.get(field).is_some(), "{cmd}");
+        let out = cli().args([cmd, "--format", "csv"]).output()?;
+        assert!(out.status.success(), "{cmd}");
+        let mut reader = csv::Reader::from_reader(out.stdout.as_slice());
+        assert_eq!(reader.headers()?.len(), 3);
+        assert!(reader.records().next().transpose()?.is_some());
+    }
+    Ok(())
+}
+
+#[test]
+fn observe_current_process_and_counter_history() -> Result<(), Box<dyn std::error::Error>> {
+    let pid = std::process::id().to_string();
+    let out = cli().args(["x3d", "--pid", &pid, "--json"]).output()?;
+    let data: serde_json::Value = serde_json::from_slice(&out.stdout)?;
+    assert!(data["process"]["threads"][&pid]["last_cpu"].is_u64());
+    assert!(!cli().args(["x3d", "--pid", "0"]).output()?.status.success());
+    let out = cli()
+        .args([
+            "throttling",
+            "--watch",
+            "0.1",
+            "--count",
+            "2",
+            "--filter",
+            "interval_ms",
+            "--json",
+        ])
+        .output()?;
+    let rows = serde_json::Deserializer::from_slice(&out.stdout)
+        .into_iter::<serde_json::Value>()
+        .collect::<Result<Vec<_>, _>>()?;
+    assert_eq!(rows.len(), 2);
+    assert!(rows[0].is_null() && rows[1].is_u64());
+    Ok(())
+}

@@ -83,6 +83,19 @@ pub struct Core {
     /// Preferred-core ranking from AMD P-State or CPPC.
     pub preferred_rank: Option<u64>,
 }
+impl Core {
+    /// Logical CPU IDs in the kernel sibling list, including ranges.
+    pub fn thread_ids(&self) -> impl Iterator<Item = u32> + '_ {
+        self.threads
+            .split(',')
+            .filter_map(|part| {
+                let (lo, hi) = part.split_once('-').unwrap_or((part, part));
+                Some(lo.parse::<u32>().ok()?..=hi.parse::<u32>().ok()?)
+            })
+            .flatten()
+    }
+}
+
 #[derive(Debug, Serialize)]
 /// Topology of cores with at least one online CPU.
 pub struct Topology {
@@ -319,13 +332,20 @@ pub struct Thread {
 }
 /// Sample online CPUs for about 200 ms. Keys are logical CPU IDs.
 pub fn sample() -> BTreeMap<u32, Thread> {
+    sample_interval(false).0
+}
+
+pub(crate) fn sample_interval(power: bool) -> (BTreeMap<u32, Thread>, BTreeMap<String, f64>) {
     let cpus = online();
+    let energy = power.then(energy_start);
     let before = ticks(&text("/proc/stat").unwrap_or_default());
     let initial = counters(&cpus);
     std::thread::sleep(Duration::from_millis(200));
     let after = ticks(&text("/proc/stat").unwrap_or_default());
     let end = counters(&cpus);
-    cpus.into_iter()
+    let watts = energy.map(energy_finish).unwrap_or_default();
+    let threads = cpus
+        .into_iter()
         .map(|(id, p)| {
             let first = &initial[&id];
             let last = &end[&id];
@@ -335,7 +355,8 @@ pub fn sample() -> BTreeMap<u32, Thread> {
                 let reference = number(p.join("acpi_cppc/nominal_freq"))?;
                 let cycles = b.checked_sub(a)?;
                 let ticks = d.checked_sub(c)?;
-                (ticks > 0).then(|| (cycles as f64 / ticks as f64 * reference as f64).round())
+                (ticks > 0 && reference > 0 && cycles > 0)
+                    .then(|| (cycles as f64 / ticks as f64 * reference as f64).round())
             });
             let effective_mhz = old
                 .zip(new)
@@ -371,11 +392,22 @@ pub fn sample() -> BTreeMap<u32, Thread> {
                 },
             )
         })
-        .collect()
+        .collect();
+    (threads, watts)
 }
 
 /// Fixed AMD energy counters. One online logical CPU per sibling set.
 pub fn core_power() -> BTreeMap<String, f64> {
+    let counters = energy_start();
+    if !counters.is_empty() {
+        std::thread::sleep(Duration::from_millis(250))
+    }
+    energy_finish(counters)
+}
+
+type EnergyCounters = BTreeMap<String, (u32, u64, u32, Instant)>;
+
+fn energy_start() -> EnergyCounters {
     let cpu = identity();
     if cpu.vendor.as_deref() != Some("AuthenticAMD") || !cpu.features.iter().any(|s| s == "rapl") {
         return BTreeMap::new();
@@ -395,9 +427,10 @@ pub fn core_power() -> BTreeMap<String, f64> {
             );
         }
     }
-    if !counters.is_empty() {
-        std::thread::sleep(Duration::from_millis(250))
-    }
+    counters
+}
+
+fn energy_finish(counters: EnergyCounters) -> BTreeMap<String, f64> {
     counters
         .into_iter()
         .filter_map(|(siblings, (id, exponent, start, time))| {

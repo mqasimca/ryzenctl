@@ -4,6 +4,11 @@ Read stored firmware settings and current AMD Ryzen telemetry on Linux.
 The CLI prints text, JSON or CSV. It has no tuning commands, daemon, installer or
 firmware write path.
 
+See the [roadmap](ROADMAP.md) for proposed v0.2.0 features and longer-term plans.
+
+The six [passive diagnostics](#passive-diagnostics) are available in the
+development build. The v0.1.0 archive predates these commands.
+
 ## Install on x86-64 Linux
 
 Download `ryzenctl-linux-x86_64.tar.gz` and `checksums.txt` from the same
@@ -60,6 +65,12 @@ When a selector has an unknown value, the output includes its numeric code.
 | `doctor` | Access checks, firmware support, sensor and driver availability |
 | `status` or no arguments | Linux sensors, CPU policy and X3D preference |
 | `cpu` | Logical CPU load, clock samples, idle state residency and preferred ranks |
+| `errors` | Current-boot kernel hardware error records and severity counts |
+| `stability` | Reporting CPUs, physical cores and stored Curve Optimizer offsets |
+| `stretching` | Persistent clock gap screening under existing load |
+| `cores` | Per-core activity, preference, loaded clock order and MHz per watt |
+| `x3d` | Shared L3 domains and optional process thread placement |
+| `throttling` | Thermal counter changes, temperature and load |
 | `topology` | Physical cores, SMT siblings, preferred threads and L3 sharing domains |
 | `cache` | Each cache instance, line size, ways, capacity and logical CPU list |
 | `memory` | SMBIOS modules, stored timings, DIMM temperatures and available memory clocks |
@@ -70,6 +81,64 @@ When a selector has an unknown value, the output includes its numeric code.
 | `monitor` | Interactive terminal dashboard or streaming status and CPU samples |
 | `benchmark` | Short CPU and memory benchmarks with optional comparison |
 | `completions SHELL` | Shell code for bash, zsh, fish, powershell or elvish |
+
+### Passive diagnostics
+
+These commands observe the running system. They never start a stress test,
+change affinity, reset counters, load drivers or write firmware. They use
+the same text, JSON, CSV, filtering and streaming options as `status`.
+
+```sh
+./target/release/ryzenctl errors --json
+./target/release/ryzenctl stability
+./target/release/ryzenctl stretching --filter threads.0 --watch 2 --count 5
+./target/release/ryzenctl cores --format csv
+./target/release/ryzenctl x3d --pid "$$" --watch 1 --count 5
+./target/release/ryzenctl throttling --watch 2 --count 10 --envelope
+```
+
+**Errors and stability.** Both commands query the current boot with
+`/usr/bin/journalctl`. They summarize up to 200 recent matching kernel
+headers, including [AMD MCA records](https://github.com/torvalds/linux/blob/master/drivers/edac/mce_amd.c),
+generic machine checks, notices and APEI severity records. Times are Unix
+microseconds. Several messages can describe one incident. Unrecognized
+messages, expired logs and prior boots are outside this view. The CLI
+omits raw log messages. An unavailable journal yields null records.
+
+`stability` adds stored offsets when one CPU package has unique, contiguous
+core IDs matching the decoded profile. The reporting CPU may differ from
+the source of a fault. Neither an error nor an empty log establishes whether
+a particular offset is stable.
+
+**Clocks and cores.** Each `stretching` report covers five roughly 200 ms
+intervals. A logical CPU needs three consecutive samples at 95% load or
+higher with estimated active MHz at least 5% below scaling MHz to trigger
+`persistent_gap`. This screening heuristic can also flag normal frequency
+transitions. Missing counters or low load interrupt the sequence. Each
+report starts a new sequence.
+
+`cores` groups logical CPUs by SMT sibling list. Peak values select the
+highest sibling reading in one interval. The loaded clock order uses
+active MHz only at 95% load or higher. The MHz per watt order uses the same
+load requirement. Both lists are highest first and exclude missing readings.
+Preferred rank comes from the kernel.
+Effective MHz per watt uses the highest sibling effective clock and the
+core's measured power over approximately the same interval. This proxy
+depends on workload and idle time. It cannot measure completed work per
+joule. Restricted MSR access can leave these fields null.
+
+**X3D placement.** On an X3D processor, a unique 96 MiB L3 domain alone
+or alongside a 32 MiB domain is a V-Cache candidate. Other layouts leave
+the estimate unknown. `--pid` samples the last CPU of each thread from
+[Linux task stat](https://man7.org/linux/man-pages/man5/proc_pid_stat.5.html).
+The `thread_ids_by_last_l3` field groups thread IDs by that CPU's L3 domain.
+A sleeping thread can retain an earlier CPU. Repeated snapshots cannot
+measure time on each chiplet. Use the task start ticks to detect reused IDs.
+
+**Throttling.** The first sample establishes a baseline. Further samples
+show changes, resets or wraps. Counters exposed on multiple CPUs can refer
+to the same hardware, so the CLI keeps them separate. An unavailable
+counter cannot rule out throttling.
 
 ### Terminal dashboard and streaming
 

@@ -70,7 +70,7 @@ pub(crate) fn paths(root: &Path) -> impl Iterator<Item = PathBuf> {
         .map(|item| item.path())
 }
 
-fn temperatures(root: &Path) -> BTreeMap<String, f64> {
+pub(crate) fn temperatures(root: &Path) -> BTreeMap<String, f64> {
     let mut result = BTreeMap::new();
     for device in paths(root) {
         if !matches!(
@@ -184,8 +184,7 @@ pub fn snapshot() -> Snapshot {
     Snapshot {
         board: text(root.join("class/dmi/id/board_name")),
         bios: text(root.join("class/dmi/id/bios_version")),
-        x3d_preference: paths(&root.join("bus/platform/drivers/amd_x3d_vcache"))
-            .find_map(|p| text(p.join("amd_x3d_mode"))),
+        x3d_preference: x3d_preference(),
         cpu0_driver: text(policy.join("scaling_driver")),
         cpu0_governor: text(policy.join("scaling_governor")),
         cpu0_epp: text(policy.join("energy_performance_preference")),
@@ -254,6 +253,11 @@ pub fn smu() -> serde_json::Value {
         Ok(bytes) => extended(&bytes),
         Err(state) => serde_json::json!(state),
     }
+}
+
+pub(crate) fn x3d_preference() -> Option<String> {
+    paths(Path::new("/sys/bus/platform/drivers/amd_x3d_vcache"))
+        .find_map(|p| text(p.join("amd_x3d_mode")))
 }
 
 #[cfg(test)]

@@ -4,7 +4,7 @@ use clap::{CommandFactory, Parser, Subcommand};
 
 use output::Format;
 use ryzenctl::{
-    benchmark, cpu,
+    benchmark, cpu, diagnostics,
     firmware::{self, Baseline, Comparison, Firmware, Section, catalog},
     hardware, telemetry,
 };
@@ -74,6 +74,22 @@ enum Command {
     Doctor,
     /// Logical CPU usage, clocks, preferred rankings and idle states
     Cpu,
+    /// Current-boot machine check and hardware error records
+    Errors,
+    /// Correlate kernel errors with stored per-core Curve Optimizer offsets
+    Stability,
+    /// Screen for persistent loaded clock gaps during five passive intervals
+    Stretching,
+    /// Physical core activity, preference, clocks and efficiency estimates
+    Cores,
+    /// L3 cache groups and optional last CPU placement of each process thread
+    X3d {
+        /// Observe tasks for this process without changing affinity
+        #[arg(long, value_parser=clap::value_parser!(u32).range(1..))]
+        pid: Option<u32>,
+    },
+    /// Thermal counters and changes between observations
+    Throttling,
     /// Packages, cores, SMT siblings and shared L3 domains
     Topology,
     /// Cache instances, sharing, line sizes and associativity
@@ -170,12 +186,22 @@ fn status() -> Result<Value> {
     Ok(result)
 }
 
-fn sample(command: &Command, code: &mut ExitCode) -> Result<Value> {
+fn sample(
+    command: &Command,
+    code: &mut ExitCode,
+    throttling: &mut diagnostics::Throttling,
+) -> Result<Value> {
     Ok(match command {
         Command::Status => status()?,
         Command::Doctor => hardware::doctor(),
         Command::Info => hardware::info(),
         Command::Cpu => serde_json::to_value(cpu::sample())?,
+        Command::Errors => diagnostics::errors(),
+        Command::Stability => diagnostics::stability(),
+        Command::Stretching => diagnostics::stretching(),
+        Command::Cores => diagnostics::cores(),
+        Command::X3d { pid } => diagnostics::x3d(*pid)?,
+        Command::Throttling => throttling.sample(),
         Command::Topology => serde_json::to_value(cpu::topology())?,
         Command::Cache => serde_json::to_value(cpu::caches())?,
         Command::Memory => hardware::memory(),
@@ -281,11 +307,12 @@ fn run(cli: Cli) -> Result<ExitCode> {
         1
     });
     let mut code = ExitCode::SUCCESS;
+    let mut throttling = diagnostics::Throttling::default();
     let mut stats = output::Statistics::default();
     let mut out = io::stdout().lock();
     for i in 1..=limit {
         let start = Instant::now();
-        let mut value = sample(&cmd, &mut code)?;
+        let mut value = sample(&cmd, &mut code, &mut throttling)?;
         if let Some(path) = &cli.filter {
             value = output::filter(&value, path)?.clone()
         }

@@ -3,6 +3,7 @@
 
 pub mod benchmark;
 pub mod cpu;
+pub mod diagnostics;
 pub mod firmware;
 pub mod hardware;
 pub mod telemetry;

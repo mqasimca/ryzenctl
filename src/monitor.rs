@@ -6,11 +6,7 @@ use ratatui::{
     style::{Color, Style},
     widgets::{Block, Paragraph, Row, Sparkline, Table},
 };
-use ryzenctl::{
-    cpu,
-    firmware::{Firmware, Section},
-    telemetry,
-};
+use ryzenctl::{cpu, diagnostics, telemetry};
 use std::{
     collections::{BTreeMap, VecDeque},
     io,
@@ -28,24 +24,11 @@ struct View {
 
 fn offsets() -> BTreeMap<u32, String> {
     let mut map = BTreeMap::new();
-    if let Ok(settings) = Firmware::detect().and_then(|fw| fw.settings(Some(Section::Curve)))
-        && let Some(curve) = settings.sections.get(&Section::Curve)
-    {
-        for core in cpu::topology().cores {
-            if let Some(id) = core.core
-                && let Some(ryzenctl::firmware::Value::Number(value)) = curve.get(&id.to_string())
-            {
-                for cpu in core
-                    .threads
-                    .split(',')
-                    .flat_map(|s| {
-                        let (lo, hi) = s.split_once('-').unwrap_or((s, s));
-                        let start = lo.parse::<u32>().ok()?;
-                        let end = hi.parse::<u32>().ok()?;
-                        Some(start..=end)
-                    })
-                    .flatten()
-                {
+    let topo = cpu::topology();
+    if let Ok(curve) = diagnostics::offsets(&topo) {
+        for core in topo.cores {
+            if let Some(value) = core.core.and_then(|id| curve.get(&id)) {
+                for cpu in core.thread_ids() {
                     map.insert(cpu, value.to_string());
                 }
             }

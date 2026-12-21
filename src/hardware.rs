@@ -119,7 +119,7 @@ fn sensors(prefix: &str) -> BTreeMap<String, f64> {
     result
 }
 
-fn throttles() -> BTreeMap<String, u64> {
+pub(crate) fn throttles() -> BTreeMap<String, u64> {
     let mut out = BTreeMap::new();
     for p in paths(Path::new("/sys/devices/system/cpu")) {
         for name in ["core_throttle_count", "package_throttle_count"] {
