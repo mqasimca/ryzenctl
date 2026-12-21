@@ -6,8 +6,8 @@ firmware write path.
 
 See the [roadmap](ROADMAP.md) for proposed v0.2.0 features and longer-term plans.
 
-The six [passive diagnostics](#passive-diagnostics) are available in the
-development build. The v0.1.0 archive predates these commands.
+The [passive diagnostics](#passive-diagnostics) and [hardware reports](#hardware-reports)
+require a development build. The v0.1.0 archive predates these commands.
 
 ## Install on x86-64 Linux
 
@@ -74,6 +74,11 @@ When a selector has an unknown value, the output includes its numeric code.
 | `topology` | Physical cores, SMT siblings, preferred threads and L3 sharing domains |
 | `cache` | Each cache instance, line size, ways, capacity and logical CPU list |
 | `memory` | SMBIOS modules, stored timings, DIMM temperatures and available memory clocks |
+| `sensors` | Live hwmon readings and unavailable channels grouped by unit |
+| `timings` | Stored primary, refresh, turnaround and other memory timings |
+| `pbo` | Stored Precision Boost Overdrive configuration and available SMU readings |
+| `fabric` | Configured memory rate, nominal clock and available live clock ratios |
+| `efficiency` | Passive CPU activity and package energy over the same interval |
 | `thermal` | Temperatures, fan speeds and available thermal throttle counters |
 | `voltage` | Voltage and current readings from hwmon and optional SMU data |
 | `power` | Package and per-core watts, hwmon power including PSU readings, optional SMU data |
@@ -81,6 +86,41 @@ When a selector has an unknown value, the output includes its numeric code.
 | `monitor` | Interactive terminal dashboard or streaming status and CPU samples |
 | `benchmark` | Short CPU and memory benchmarks with optional comparison |
 | `completions SHELL` | Shell code for bash, zsh, fish, powershell or elvish |
+
+### Hardware reports
+
+```sh
+./target/release/ryzenctl sensors --filter fans_rpm
+./target/release/ryzenctl timings --filter stored.primary
+./target/release/ryzenctl pbo --json
+./target/release/ryzenctl fabric
+./target/release/ryzenctl efficiency --watch 1 --count 10 --format csv
+```
+
+These commands use existing read permissions. They do not load drivers,
+change CPU settings or run benchmarks.
+
+- **Sensors.** Read hwmon temperature, fan, voltage, current and power
+  inputs in °C, RPM, V, A and W. Keys include the driver and device so
+  PSU and CPU readings remain distinct. A channel returning zero stays
+  in its group. Unreadable inputs appear under `unavailable`.
+- **Timings.** The `stored` groups come from the matching firmware profile.
+  `Auto` means the firmware chooses a value. The live trained timings
+  remain unavailable. Check `firmware_error` if stored fields are missing.
+- **PBO.** Use `bios pbo` for just the stored selectors. The top-level
+  `pbo` command also reports experimental PPT and socket watts when a
+  supported SMU table is readable. Live TDC, EDC, limit values and
+  utilization percentages lack verified mappings.
+- **Fabric.** The nominal MCLK in MHz is half the configured DDR transfer
+  rate in MT/s. This calculation cannot establish running clocks. The
+  ratios use FCLK, UCLK and MCLK from one supported SMU sample. An
+  unavailable table leaves the ratios null even with a known DDR rate.
+- **Efficiency.** Over about 250 ms, sum busy time across package 0's
+  logical CPUs using Linux CPU counters. Divide those busy thread-seconds
+  by the corresponding RAPL package energy in joules. This measures CPU
+  activity per joule. It cannot tell how much useful work was completed.
+  If energy access is denied, `energy_status` explains why power and the
+  ratio are null. PSU power is never substituted for package power.
 
 ### Passive diagnostics
 

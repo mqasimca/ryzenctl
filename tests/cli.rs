@@ -156,6 +156,11 @@ fn passive_diagnostics_formats() -> Result<(), Box<dyn std::error::Error>> {
         ("cores", "cores"),
         ("x3d", "l3_domains"),
         ("throttling", "available"),
+        ("sensors", "temperatures_c"),
+        ("timings", "trained"),
+        ("pbo", "stored"),
+        ("fabric", "live"),
+        ("efficiency", "energy_status"),
     ] {
         let out = cli().args([cmd, "--json"]).output()?;
         assert!(out.status.success(), "{cmd}");

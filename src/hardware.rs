@@ -69,7 +69,7 @@ pub fn memory() -> Value {
     let modules = text("/run/udev/data/+dmi:id").map(|s| dimms(&s));
     let stored =
         firmware::Firmware::detect().and_then(|fw| fw.settings(Some(firmware::Section::Memory)));
-    let temps: BTreeMap<_, _> = sensors("temp")
+    let temps: BTreeMap<_, _> = readings("temp")
         .into_iter()
         .filter(|(k, _)| k.starts_with("spd"))
         .collect();
@@ -79,13 +79,26 @@ pub fn memory() -> Value {
  "firmware_error":stored.as_ref().err().map(ToString::to_string),"live_clocks":smu})
 }
 
-fn sensors(prefix: &str) -> BTreeMap<String, f64> {
-    let mut result = BTreeMap::new();
-    let scale = match prefix {
-        "temp" | "in" | "curr" => 1000.,
-        "power" => 1e6,
-        _ => 1.,
-    };
+// Restrict reads to numeric hwmon input files. Never touch controls or alarms.
+const CHANNELS: [(&str, &str, f64); 5] = [
+    ("temp", "temperatures_c", 1000.),
+    ("fan", "fans_rpm", 1.),
+    ("in", "volts", 1000.),
+    ("curr", "amps", 1000.),
+    ("power", "hwmon_w", 1e6),
+];
+
+fn channel(stem: &str) -> Option<(&'static str, &'static str, f64)> {
+    CHANNELS.into_iter().find(|(prefix, _, _)| {
+        stem.strip_prefix(prefix)
+            .is_some_and(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()))
+    })
+}
+
+fn scan_hwmon(
+    filter: Option<&str>,
+    mut visit: impl FnMut(&str, String, Result<f64, &'static str>),
+) {
     for dev in paths(Path::new("/sys/class/hwmon")) {
         let Some(name) = text(dev.join("name")) else {
             continue;
@@ -103,20 +116,50 @@ fn sensors(prefix: &str) -> BTreeMap<String, f64> {
             else {
                 continue;
             };
-            if !stem
-                .strip_prefix(prefix)
-                .is_some_and(|n| n.parse::<u32>().is_ok())
-            {
-                continue;
-            }
-            let Some(raw) = text(&p).and_then(|s| s.parse::<i64>().ok()) else {
+            let Some((prefix, group, scale)) = channel(stem) else {
                 continue;
             };
+            if filter.is_some_and(|f| f != prefix) {
+                continue;
+            }
+            let value = fs::read_to_string(&p)
+                .map_err(|e| match e.kind() {
+                    std::io::ErrorKind::PermissionDenied => "permission_denied",
+                    _ => "unavailable",
+                })
+                .and_then(|raw| {
+                    raw.trim()
+                        .parse::<i64>()
+                        .map(|n| n as f64 / scale)
+                        .map_err(|_| "invalid")
+                });
             let label = text(dev.join(format!("{stem}_label"))).unwrap_or_else(|| stem.to_owned());
-            result.insert(format!("{name} {id} {label}"), raw as f64 / scale);
+            visit(group, format!("{name} {id} {label}"), value);
         }
     }
+}
+
+fn readings(prefix: &str) -> BTreeMap<String, f64> {
+    let mut result = BTreeMap::new();
+    scan_hwmon(Some(prefix), |_, name, value| {
+        if let Ok(v) = value {
+            result.insert(name, v);
+        }
+    });
     result
+}
+
+/// Read all five supported hwmon input families and report unreadable channels separately.
+pub fn sensors() -> Value {
+    let mut report = json!({"source":"linux_hwmon","unavailable":{}});
+    for (_, group, _) in CHANNELS {
+        report[group] = json!({});
+    }
+    scan_hwmon(None, |group, name, value| match value {
+        Ok(v) => report[group][name] = json!(v),
+        Err(reason) => report["unavailable"][group][name] = json!(reason),
+    });
+    report
 }
 
 pub(crate) fn throttles() -> BTreeMap<String, u64> {
@@ -139,16 +182,16 @@ pub(crate) fn throttles() -> BTreeMap<String, u64> {
 
 /// Read temperatures, fan speeds and any kernel throttle counters.
 pub fn thermal() -> Value {
-    json!({"temperatures_c":sensors("temp"),"fans_rpm":sensors("fan"),"thermal_throttle_counts":throttles()})
+    json!({"temperatures_c":readings("temp"),"fans_rpm":readings("fan"),"thermal_throttle_counts":throttles()})
 }
 /// Report hwmon voltages and currents with optional SMU data.
 pub fn voltage() -> Value {
-    json!({"volts":sensors("in"),"amps":sensors("curr"),"smu":telemetry::smu()})
+    json!({"volts":readings("in"),"amps":readings("curr"),"smu":telemetry::smu()})
 }
 /// Sample package and physical-core power alongside hwmon and SMU readings.
 pub fn power() -> Value {
     json!({"package_w":telemetry::package_power(Path::new("/sys/class/powercap/intel-rapl:0")),
- "core_w_by_siblings":cpu::core_power(),"hwmon_w":sensors("power"),"smu":telemetry::smu()})
+ "core_w_by_siblings":cpu::core_power(),"hwmon_w":readings("power"),"smu":telemetry::smu()})
 }
 
 fn access(path: &str) -> String {
@@ -177,6 +220,14 @@ pub fn doctor() -> Value {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn only_numbered_sensor_inputs() {
+        assert_eq!(channel("power12"), Some(("power", "hwmon_w", 1e6)));
+        assert_eq!(channel("in0"), Some(("in", "volts", 1000.)));
+        for s in ["temp", "temp1_max", "fan1_enable", "pwm1", "in+1"] {
+            assert!(channel(s).is_none());
+        }
+    }
     #[test]
     fn redact() {
         let slots = dimms(

@@ -107,22 +107,34 @@ pub(crate) fn temperatures(root: &Path) -> BTreeMap<String, f64> {
     result
 }
 
+pub(crate) fn package_energy(zone: &Path) -> io::Result<u64> {
+    fs::read_to_string(zone.join("energy_uj"))?
+        .trim()
+        .parse()
+        .map_err(|_| io::Error::from(io::ErrorKind::InvalidData))
+}
+
+pub(crate) fn joules(before: u64, after: u64, range: Option<u64>) -> Option<f64> {
+    if range.is_some_and(|max| max == 0 || before > max || after > max) {
+        return None;
+    }
+    let delta = after
+        .checked_sub(before)
+        .or_else(|| range?.checked_sub(before)?.checked_add(after))?;
+    Some(delta as f64 / 1e6)
+}
+
 pub(crate) fn package_power(zone: &Path) -> Option<f64> {
     if text(zone.join("name"))?.as_str() != "package-0" {
         return None;
     }
-    let read = |name: &str| text(zone.join(name))?.parse::<u64>().ok();
+    let before = package_energy(zone).ok()?;
     let start = Instant::now();
-    let before = read("energy_uj")?;
     std::thread::sleep(Duration::from_millis(250));
-    let after = read("energy_uj")?;
+    let after = package_energy(zone).ok()?;
     let elapsed = start.elapsed().as_secs_f64();
-    let delta = after.checked_sub(before).or_else(|| {
-        read("max_energy_range_uj")?
-            .checked_sub(before)?
-            .checked_add(after)
-    })?;
-    Some((delta as f64 / elapsed / 100_000.).round() / 10.)
+    let range = crate::cpu::number(zone.join("max_energy_range_uj"));
+    Some((joules(before, after, range)? / elapsed * 10.).round() / 10.)
 }
 
 // Granite Ridge only. Indices from TuxTimings PM_TABLE_INDICES.md.
@@ -142,7 +154,7 @@ fn decode_table(bytes: &[u8]) -> MemoryClocks {
     let [fclk_mhz, uclk_mhz, mclk_mhz] = [71, 75, 79].map(sample);
     if [fclk_mhz, uclk_mhz, mclk_mhz]
         .iter()
-        .all(|v| *v > 0. && *v < 10000.)
+        .all(|v| (1.0..10000.).contains(v))
     {
         MemoryClocks::Experimental {
             fclk_mhz,
@@ -284,7 +296,7 @@ mod tests {
         assert_eq!(result["vsoc_v"], 1.25);
         assert_eq!(result["uclk_to_mclk"], 0.5);
         assert!(result.get("ppt_w").is_none());
-        for invalid in [f32::NAN, f32::INFINITY, -1., 0., 10000.] {
+        for invalid in [f32::NAN, f32::INFINITY, f32::MIN_POSITIVE, -1., 0., 10000.] {
             buf[284..288].copy_from_slice(&invalid.to_le_bytes());
             assert_eq!(decode_table(&buf), MemoryClocks::Invalid);
         }

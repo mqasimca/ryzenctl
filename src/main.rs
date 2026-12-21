@@ -96,6 +96,16 @@ enum Command {
     Cache,
     /// DIMMs, stored timings, live temperatures and available clocks
     Memory,
+    /// Live hwmon temperatures, fans, voltages, currents and power
+    Sensors,
+    /// Stored DRAM timings grouped by function, including Auto selectors
+    Timings,
+    /// Stored Precision Boost Overdrive settings and available SMU readings
+    Pbo,
+    /// Configured memory rate, nominal MCLK and available live clock ratios
+    Fabric,
+    /// Observe package energy and CPU activity without starting a workload
+    Efficiency,
     /// RAPL and hwmon power in watts
     Power,
     /// Temperature sensors and fan speeds
@@ -205,6 +215,11 @@ fn sample(
         Command::Topology => serde_json::to_value(cpu::topology())?,
         Command::Cache => serde_json::to_value(cpu::caches())?,
         Command::Memory => hardware::memory(),
+        Command::Sensors => hardware::sensors(),
+        Command::Timings => diagnostics::timings(),
+        Command::Pbo => diagnostics::pbo(),
+        Command::Fabric => diagnostics::fabric(),
+        Command::Efficiency => diagnostics::efficiency(),
         Command::Power => hardware::power(),
         Command::Thermal => hardware::thermal(),
         Command::Voltage => hardware::voltage(),

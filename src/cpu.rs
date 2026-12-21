@@ -217,7 +217,7 @@ pub fn caches() -> Vec<Cache> {
     seen.into_values().collect()
 }
 
-fn ticks(data: &str) -> BTreeMap<u32, (u64, u64)> {
+pub(crate) fn ticks(data: &str) -> BTreeMap<u32, (u64, u64)> {
     data.lines()
         .filter_map(|l| {
             let mut it = l.split_whitespace();
@@ -236,7 +236,7 @@ fn ticks(data: &str) -> BTreeMap<u32, (u64, u64)> {
         .collect()
 }
 
-fn busy(a: (u64, u64), b: (u64, u64)) -> Option<f64> {
+pub(crate) fn busy(a: (u64, u64), b: (u64, u64)) -> Option<f64> {
     let total = b.0.checked_sub(a.0)?;
     let active = total.checked_sub(b.1.checked_sub(a.1)?)?;
     (total > 0).then(|| (active as f64 * 1000. / total as f64).round() / 10.)

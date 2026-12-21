@@ -5,7 +5,8 @@ Hardware access stays read-only. ryzenctl will leave firmware settings,
 CPU affinity, power policy and kernel modules under the user's control.
 
 Checked items are implemented in the development build. See the
-[diagnostic guide](README.md#passive-diagnostics) for coverage and limits.
+[diagnostic guide](README.md#passive-diagnostics) and
+[hardware reports](README.md#hardware-reports) for coverage and limits.
 Unchecked items are proposals. Release scope may change as we test hardware.
 
 ## v0.2.0 priorities
@@ -23,9 +24,18 @@ Unchecked items are proposals. Release scope may change as we test hardware.
 - [x] **X3D process placement** (`x3d`). Show where a process's threads
   run over time, grouped by shared L3 cache. Identify the V-Cache chiplet
   only when the topology supports that conclusion.
-- [ ] **DDR5 timings** (`timings`). Start with primary timings and clearly
-  distinguish stored BIOS settings from live trained values. Add secondary
-  and tertiary timings as each mapping is verified on hardware.
+- [x] **Stored memory timings** (`timings`). Group primary, refresh,
+  turnaround and other stored settings. Preserve Auto selectors.
+- [x] **Sensors** (`sensors`). Combine read-only hwmon inputs and report
+  unreadable channels separately.
+- [x] **PBO configuration** (`pbo`). Separate stored selectors from
+  experimental SMU power readings.
+- [x] **Infinity Fabric** (`fabric`). Show nominal MCLK and calculate
+  ratios only from a supported live clock sample.
+- [x] **Passive efficiency** (`efficiency`). Estimate busy thread-seconds
+  per joule when package energy is readable.
+- [ ] **Trained DDR5 timings**. Verify live primary, secondary and tertiary
+  timing mappings against an independent reference.
 - [ ] **Arch and CachyOS installation**. Package the Linux release archive
   as `ryzenctl-bin` for the AUR. Verify checksums and test installation,
   upgrades and removal in a clean environment.
@@ -40,8 +50,8 @@ Unchecked items are proposals. Release scope may change as we test hardware.
   limits and utilization where both readings and limits are verified.
 - [x] **Thermal throttling** (`throttling`). Track counter changes alongside
   temperatures and load. Account for resets and missing counters.
-- [ ] **Infinity Fabric** (`fabric`). Show FCLK, UCLK and MCLK together with
-  their measured ratios and the source of each reading.
+- [ ] **Live SMU validation**. Verify FCLK, UCLK, MCLK and power readings
+  on hardware with a supported PM table.
 - [ ] **Power efficiency** (`efficiency`). Compare work per joule across
   matching benchmark runs using energy measured during each workload.
 

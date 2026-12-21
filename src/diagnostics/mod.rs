@@ -1,11 +1,15 @@
 //! Passive diagnostics. No workloads, policy changes or writes to hardware.
 mod clocks;
+mod efficiency;
 mod errors;
 mod placement;
+mod tuning;
 
 pub use clocks::{cores, stretching};
+pub use efficiency::efficiency;
 pub use errors::{errors, offsets, stability};
 pub use placement::x3d;
+pub use tuning::{fabric, pbo, timings};
 
 use crate::{cpu, hardware, telemetry};
 use serde_json::{Value, json};
