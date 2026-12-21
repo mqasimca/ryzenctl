@@ -1,0 +1,612 @@
+[
+  {
+    "board": "ROG CROSSHAIR X870E HERO",
+    "versions": [
+      "2604"
+    ],
+    "blocks": {
+      "Setup": {
+        "guid": "ec87d643-eba4-4bb5-a1e5-3f3e36b20da9",
+        "size": 380,
+        "fields": [
+          {
+            "section": "devices",
+            "label": "Fast Boot",
+            "offset": 2,
+            "width": 1,
+            "labels": {
+              "0": "Disabled",
+              "1": "Enabled"
+            }
+          },
+          {
+            "section": "devices",
+            "label": "Above 4G",
+            "offset": 144,
+            "width": 1,
+            "labels": {
+              "0": "Disabled",
+              "1": "Enabled"
+            }
+          },
+          {
+            "section": "devices",
+            "label": "CSM",
+            "offset": 191,
+            "width": 1,
+            "labels": {
+              "0": "Disabled",
+              "1": "Enabled"
+            }
+          },
+          {
+            "section": "devices",
+            "label": "Bluetooth",
+            "offset": 230,
+            "width": 1,
+            "labels": {
+              "0": "Disabled",
+              "1": "Enabled"
+            }
+          },
+          {
+            "section": "devices",
+            "label": "Wi-Fi",
+            "offset": 231,
+            "width": 1,
+            "labels": {
+              "0": "Disabled",
+              "1": "Enabled"
+            }
+          },
+          {
+            "section": "devices",
+            "label": "SATA",
+            "offset": 232,
+            "width": 1,
+            "labels": {
+              "0": "Disabled",
+              "1": "Enabled"
+            }
+          },
+          {
+            "section": "boot",
+            "label": "Fast Boot",
+            "offset": 2,
+            "width": 1,
+            "labels": {
+              "0": "Disabled",
+              "1": "Enabled"
+            }
+          },
+          {
+            "section": "boot",
+            "label": "CSM",
+            "offset": 191,
+            "width": 1,
+            "labels": {
+              "0": "Disabled",
+              "1": "Enabled"
+            }
+          },
+          {
+            "section": "boot",
+            "label": "NumLock",
+            "offset": 0,
+            "width": 1,
+            "labels": {
+              "1": "On",
+              "0": "Off"
+            }
+          }
+        ],
+        "structure": "SETUP_DATA"
+      },
+      "AMD_PBS_SETUP": {
+        "guid": "a339d746-f678-49b3-9fc7-54ce0f9df226",
+        "size": 256,
+        "structure": "AMD_PBS_SETUP_OPTION"
+      },
+      "VARSTORE_OCMR_SETTINGS_NAME": {
+        "guid": "a3a3b874-7636-4182-ba1e-f52c584494e3",
+        "size": 10863,
+        "fields": [
+          {
+            "section": "cpu",
+            "label": "BCLK MHz",
+            "offset": 1,
+            "width": 4,
+            "divisor": 10000
+          },
+          {
+            "section": "cpu",
+            "label": "Curve Optimizer",
+            "offset": 1724,
+            "width": 1,
+            "labels": {
+              "2": "Per Core"
+            }
+          },
+          {
+            "section": "pbo",
+            "label": "ASUS PBO",
+            "offset": 1132,
+            "width": 1,
+            "labels": {
+              "3": "Enhancement"
+            }
+          },
+          {
+            "section": "pbo",
+            "label": "Thermal limit",
+            "offset": 1133,
+            "width": 1,
+            "labels": {
+              "1": "Level 1 (90°C)"
+            }
+          },
+          {
+            "section": "pbo",
+            "label": "Scalar control",
+            "offset": 1157,
+            "width": 1,
+            "labels": {
+              "1": "Manual"
+            }
+          },
+          {
+            "section": "pbo",
+            "label": "Scalar",
+            "offset": 1158,
+            "width": 4,
+            "labels": {
+              "100": "1x"
+            }
+          },
+          {
+            "section": "pbo",
+            "label": "Boost override",
+            "offset": 1162,
+            "width": 1,
+            "labels": {
+              "1": "Positive"
+            }
+          },
+          {
+            "section": "pbo",
+            "label": "Positive override",
+            "offset": 1163,
+            "width": 2,
+            "labels": {
+              "51": "+50 MHz"
+            }
+          },
+          {
+            "section": "memory",
+            "label": "Ai Overclock Tuner",
+            "offset": 0,
+            "width": 1,
+            "labels": {
+              "7": "EXPO I"
+            }
+          },
+          {
+            "section": "memory",
+            "label": "FCLK",
+            "offset": 2146,
+            "width": 4,
+            "labels": {
+              "0": "Auto"
+            }
+          },
+          {
+            "section": "memory",
+            "label": "UCLK DIV1 MODE",
+            "offset": 2244,
+            "width": 1,
+            "labels": {
+              "255": "Auto"
+            }
+          },
+          {
+            "section": "memory",
+            "label": "DRAM VDD",
+            "offset": 2062,
+            "width": 2,
+            "labels": {
+              "121": "1.400 V"
+            }
+          },
+          {
+            "section": "memory",
+            "label": "DRAM VDDQ",
+            "offset": 2064,
+            "width": 2,
+            "labels": {
+              "121": "1.400 V"
+            }
+          },
+          {
+            "section": "memory",
+            "label": "Memory MT/s",
+            "offset": 2142,
+            "width": 4,
+            "auto_zero": true
+          },
+          {
+            "section": "memory",
+            "label": "tCL",
+            "offset": 2154,
+            "width": 2,
+            "auto_zero": true
+          },
+          {
+            "section": "memory",
+            "label": "tRCD WR",
+            "offset": 2156,
+            "width": 2,
+            "auto_zero": true
+          },
+          {
+            "section": "memory",
+            "label": "tRCD RD",
+            "offset": 2158,
+            "width": 2,
+            "auto_zero": true
+          },
+          {
+            "section": "memory",
+            "label": "tRP",
+            "offset": 2160,
+            "width": 2,
+            "auto_zero": true
+          },
+          {
+            "section": "memory",
+            "label": "tRAS",
+            "offset": 2162,
+            "width": 2,
+            "auto_zero": true
+          },
+          {
+            "section": "memory",
+            "label": "Trc",
+            "offset": 2164,
+            "width": 2,
+            "auto_zero": true
+          },
+          {
+            "section": "memory",
+            "label": "Twr",
+            "offset": 2166,
+            "width": 2,
+            "auto_zero": true
+          },
+          {
+            "section": "memory",
+            "label": "Tref",
+            "offset": 2168,
+            "width": 2,
+            "auto_zero": true
+          },
+          {
+            "section": "memory",
+            "label": "Trfc1",
+            "offset": 2170,
+            "width": 2,
+            "auto_zero": true
+          },
+          {
+            "section": "memory",
+            "label": "Trfc2",
+            "offset": 2172,
+            "width": 2,
+            "auto_zero": true
+          },
+          {
+            "section": "memory",
+            "label": "Trfcsb",
+            "offset": 2174,
+            "width": 2,
+            "auto_zero": true
+          },
+          {
+            "section": "memory",
+            "label": "Trtp",
+            "offset": 2176,
+            "width": 2,
+            "auto_zero": true
+          },
+          {
+            "section": "memory",
+            "label": "Trrd_L",
+            "offset": 2178,
+            "width": 2,
+            "auto_zero": true
+          },
+          {
+            "section": "memory",
+            "label": "Trrd_S",
+            "offset": 2180,
+            "width": 2,
+            "auto_zero": true
+          },
+          {
+            "section": "memory",
+            "label": "Tfaw",
+            "offset": 2182,
+            "width": 2,
+            "auto_zero": true
+          },
+          {
+            "section": "memory",
+            "label": "Twtr_L",
+            "offset": 2184,
+            "width": 2,
+            "auto_zero": true
+          },
+          {
+            "section": "memory",
+            "label": "Twtr_S",
+            "offset": 2186,
+            "width": 2,
+            "auto_zero": true
+          },
+          {
+            "section": "memory",
+            "label": "Tccd_L",
+            "offset": 2188,
+            "width": 2,
+            "auto_zero": true
+          },
+          {
+            "section": "memory",
+            "label": "Tccd_L_Wr",
+            "offset": 2190,
+            "width": 2,
+            "auto_zero": true
+          },
+          {
+            "section": "memory",
+            "label": "Tccd_L_Wr2",
+            "offset": 2192,
+            "width": 2,
+            "auto_zero": true
+          },
+          {
+            "section": "memory",
+            "label": "Trdrdsc_L",
+            "offset": 2194,
+            "width": 2,
+            "auto_zero": true
+          },
+          {
+            "section": "memory",
+            "label": "Trdrdsc",
+            "offset": 2196,
+            "width": 2,
+            "auto_zero": true
+          },
+          {
+            "section": "memory",
+            "label": "Trdrdsd",
+            "offset": 2198,
+            "width": 2,
+            "auto_zero": true
+          },
+          {
+            "section": "memory",
+            "label": "TrdrdDd",
+            "offset": 2200,
+            "width": 2,
+            "auto_zero": true
+          },
+          {
+            "section": "memory",
+            "label": "Twrwrsc_L",
+            "offset": 2202,
+            "width": 2,
+            "auto_zero": true
+          },
+          {
+            "section": "memory",
+            "label": "Twrwrsc",
+            "offset": 2204,
+            "width": 2,
+            "auto_zero": true
+          },
+          {
+            "section": "memory",
+            "label": "Twrwrsd",
+            "offset": 2206,
+            "width": 2,
+            "auto_zero": true
+          },
+          {
+            "section": "memory",
+            "label": "TwrwrDd",
+            "offset": 2208,
+            "width": 2,
+            "auto_zero": true
+          },
+          {
+            "section": "memory",
+            "label": "Twrrd",
+            "offset": 2210,
+            "width": 2,
+            "auto_zero": true
+          },
+          {
+            "section": "memory",
+            "label": "Trdwr",
+            "offset": 2212,
+            "width": 2,
+            "auto_zero": true
+          },
+          {
+            "section": "memory",
+            "label": "Power Down Enable",
+            "offset": 2242,
+            "width": 1,
+            "labels": {
+              "255": "Auto"
+            }
+          },
+          {
+            "section": "memory",
+            "label": "Memory Context Restore",
+            "offset": 2243,
+            "width": 1,
+            "labels": {
+              "255": "Auto"
+            }
+          },
+          {
+            "section": "memory",
+            "label": "Memory VPP",
+            "offset": 2075,
+            "width": 2,
+            "labels": {
+              "61": "1.800 V"
+            }
+          },
+          {
+            "section": "pbo",
+            "label": "PPT limit selector",
+            "offset": 1136,
+            "width": 4,
+            "labels": {
+              "0": "Auto"
+            }
+          },
+          {
+            "section": "pbo",
+            "label": "TDC limit selector",
+            "offset": 1140,
+            "width": 4,
+            "labels": {
+              "0": "Auto"
+            }
+          },
+          {
+            "section": "pbo",
+            "label": "EDC limit selector",
+            "offset": 1144,
+            "width": 4,
+            "labels": {
+              "0": "Auto"
+            }
+          }
+        ],
+        "curve": {
+          "mode_offset": 1724,
+          "per_core": 2,
+          "sign_offset": 1728,
+          "magnitude_offset": 1792,
+          "capacity": 64
+        },
+        "structure": "VARSTORE_OCMR_SETTINGS"
+      },
+      "UsbSupport": {
+        "guid": "ec87d643-eba4-4bb5-a1e5-3f3e36b20da9",
+        "size": 49,
+        "structure": "USB_SUPPORT_SETUP"
+      },
+      "NetworkStackVar": {
+        "guid": "d1405d16-7afc-4695-bb12-41459d3695a2",
+        "size": 8,
+        "structure": "NETWORK_STACK"
+      },
+      "AsusQFanSetupData": {
+        "guid": "ec87d643-eba4-4bb5-a1e5-3f3e36b20da9",
+        "size": 343,
+        "fields": [
+          {
+            "section": "fans",
+            "label": "CPU",
+            "offset": 8,
+            "width": 1,
+            "labels": {
+              "0": "Standard"
+            }
+          },
+          {
+            "section": "fans",
+            "label": "SYS",
+            "offset": 57,
+            "width": 1,
+            "labels": {
+              "0": "Standard"
+            }
+          },
+          {
+            "section": "fans",
+            "label": "AUX0",
+            "offset": 106,
+            "width": 1,
+            "labels": {
+              "0": "Standard"
+            }
+          },
+          {
+            "section": "fans",
+            "label": "AUX1",
+            "offset": 155,
+            "width": 1,
+            "labels": {
+              "0": "Standard"
+            }
+          },
+          {
+            "section": "fans",
+            "label": "AUX2",
+            "offset": 204,
+            "width": 1,
+            "labels": {
+              "0": "Standard"
+            }
+          },
+          {
+            "section": "fans",
+            "label": "AUX3",
+            "offset": 253,
+            "width": 1,
+            "labels": {
+              "0": "Standard"
+            }
+          },
+          {
+            "section": "fans",
+            "label": "AUX4",
+            "offset": 302,
+            "width": 1,
+            "labels": {
+              "0": "Standard"
+            }
+          }
+        ],
+        "structure": "ASUS_QFAN_SETUP_DATA"
+      },
+      "AsusHwmSetupOneof": {
+        "guid": "ec87d643-eba4-4bb5-a1e5-3f3e36b20da9",
+        "size": 45,
+        "structure": "ASUS_HWM_SETUP_ONEOF"
+      },
+      "SetupLedData": {
+        "guid": "ec87d643-eba4-4bb5-a1e5-3f3e36b20da9",
+        "size": 12,
+        "structure": "SETUP_LED_DATA"
+      },
+      "AmdSetupRPL": {
+        "guid": "3a997502-647a-4c82-998e-52ef9486a247",
+        "size": 2016,
+        "structure": "CBS_CONFIG"
+      },
+      "AodSetupRpl": {
+        "guid": "5ed15dc0-edef-4161-9151-6014c4cc630c",
+        "size": 800,
+        "structure": "AOD_CONFIG_RPL"
+      }
+    }
+  }
+]

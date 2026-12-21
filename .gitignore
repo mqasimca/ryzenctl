@@ -1,0 +1,22 @@
+/target/
+
+# Firmware dumps and machine-specific exports
+*.[Cc][Mm][Oo]
+*.[Cc][Aa][Pp]
+*.[Rr][Oo][Mm]
+[Bb][Ii][Oo][Ss]_[Ss]etting*.[Tt][Xx][Tt]
+hardware.md
+baseline*.json
+benchmark*.json
+manifest.json
+layout.json
+layout.csv
+
+# Local reports and CLI output. Keep profiles/layouts.json visible.
+/reports/
+/diagnostics/
+/exports/
+/*.json
+/*.jsonl
+/*.csv
+/*.log
