@@ -70,11 +70,12 @@ Unchecked items are proposals. Release scope may change as we test hardware.
 ## Distribution and project maintenance
 
 - [ ] Test a static musl build and publish Debian and RPM packages.
-- [ ] Ship man pages and install the existing shell completions with packages.
-- [ ] Automate dependency updates with Dependabot and add CodeQL and
+- [x] Include section 1 manuals and five shell completion files in release archives.
+- [ ] Install manuals and completions automatically through distro packages.
+- [x] Automate dependency updates with Dependabot and add CodeQL and
   `cargo audit` checks to CI.
-- [ ] Publish build provenance attestations alongside release checksums.
-- [ ] Add CI, release, license and download badges to the README.
+- [x] Generate GitHub build provenance for release archives and checksums.
+- [x] Add CI, release, license and download badges to the README.
 
 ## Hardware validation
 

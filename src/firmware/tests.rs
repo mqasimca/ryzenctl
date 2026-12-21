@@ -57,6 +57,9 @@ fn reject_unknown_and_malformed_profiles() {
     assert!(profile::select(OTHER, "Example", "C").is_err());
     for (from, to) in [
         ("Tuning", "../Tuning"),
+        ("Speed", r"Speed\nLabel"),
+        (r#""size":20"#, r#""structure":"bad/name","size":20"#),
+        (r#""size":20"#, r#""structure":"","size":20"#),
         (r#""2":"On""#, r#""300":"On""#),
         (r#""2":"On""#, r#""2":" ""#),
         (r#""magnitude_offset":10"#, r#""magnitude_offset":5"#),
@@ -128,5 +131,15 @@ fn baseline_validation() -> Result<(), Error> {
     assert!(baseline.compare(&other).is_err());
     other.blocks.clear();
     assert!(baseline.compare(&other).is_err());
+    Ok(())
+}
+
+#[test]
+fn offline_structure_requires_one_block_name() -> Result<(), Box<dyn std::error::Error>> {
+    let mut catalog: serde_json::Value = serde_json::from_str(OTHER)?;
+    let blocks = &mut catalog[0]["blocks"];
+    blocks["Tuning"]["structure"] = serde_json::json!("TYPE");
+    blocks["Other"] = serde_json::json!({"structure":"TYPE","guid":"11111111-2222-3333-4444-555555555555","size":2});
+    assert!(profile::validated(&catalog.to_string()).is_err());
     Ok(())
 }

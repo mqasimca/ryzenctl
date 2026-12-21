@@ -1,17 +1,10 @@
-use clap::ValueEnum;
+use crate::cli::Format;
 use serde_json::Value;
 use std::{
     collections::BTreeMap,
     error::Error,
     io::{self, Write},
 };
-
-#[derive(Clone, Copy, Debug, ValueEnum, PartialEq, Eq)]
-pub enum Format {
-    Text,
-    Json,
-    Csv,
-}
 
 pub fn filter<'a>(mut data: &'a Value, path: &str) -> Result<&'a Value, String> {
     if path.starts_with('/') {
@@ -99,6 +92,15 @@ fn flatten<'a>(v: &'a Value, prefix: &str, out: &mut BTreeMap<String, &'a Value>
     }
 }
 
+// csv wraps errors raised while draining its internal buffer. Preserve the
+// I/O kind so a closed downstream reader is handled just like text and JSON.
+fn csv_error(error: csv::Error) -> Box<dyn Error> {
+    if matches!(error.kind(), csv::ErrorKind::Io(e) if e.kind() == io::ErrorKind::BrokenPipe) {
+        return io::Error::from(io::ErrorKind::BrokenPipe).into();
+    }
+    error.into()
+}
+
 pub fn emit(
     w: &mut impl Write,
     v: &Value,
@@ -113,12 +115,14 @@ pub fn emit(
         Format::Csv => {
             let mut csv = csv::Writer::from_writer(w);
             if sample == 1 {
-                csv.write_record(["sample", "field", "value"])?;
+                csv.write_record(["sample", "field", "value"])
+                    .map_err(csv_error)?;
             }
             let mut map = BTreeMap::new();
             flatten(v, "", &mut map);
             for (key, value) in map {
-                csv.write_record([sample.to_string(), key, leaf(value)])?;
+                csv.write_record([sample.to_string(), key, leaf(value)])
+                    .map_err(csv_error)?;
             }
             csv.flush()?;
         }
@@ -186,6 +190,23 @@ mod tests {
         assert_eq!(r["statistics"]["t"]["mean"], 3.);
         assert!(r["statistics"].get("bios").is_none());
     }
+    #[test]
+    fn csv_buffer_preserves_closed_pipe() -> Result<(), Box<dyn Error>> {
+        let (reader, mut writer) = io::pipe()?;
+        drop(reader);
+        let result = emit(
+            &mut writer,
+            &json!({"long":"x".repeat(32768)}),
+            Format::Csv,
+            false,
+            1,
+        );
+        assert!(
+            matches!(result, Err(e) if e.downcast_ref::<io::Error>().is_some_and(|e| e.kind()==io::ErrorKind::BrokenPipe))
+        );
+        Ok(())
+    }
+
     #[test]
     fn csv_escaping() -> Result<(), Box<dyn Error>> {
         let mut bytes = vec![];

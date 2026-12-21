@@ -26,3 +26,7 @@ jobs:
         run: cargo +stable test --locked
       - name: Check API docs
         run: cargo +stable rustdoc --locked --lib -- -D warnings -D missing-docs
+      - name: Check the release archive, manuals and completions
+        env:
+          RUSTUP_TOOLCHAIN: stable
+        run: scripts/package.sh

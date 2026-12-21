@@ -1,13 +1,17 @@
 # ryzenctl
 
+[![CI](https://github.com/mqasimca/ryzenctl/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/mqasimca/ryzenctl/actions/workflows/ci.yml)
+[![Latest release](https://img.shields.io/github/v/release/mqasimca/ryzenctl)](https://github.com/mqasimca/ryzenctl/releases/latest)
+[![License](https://img.shields.io/github/license/mqasimca/ryzenctl)](LICENSE)
+[![Asset downloads](https://img.shields.io/github/downloads/mqasimca/ryzenctl/total)](https://github.com/mqasimca/ryzenctl/releases)
+
 Read stored firmware settings and current AMD Ryzen telemetry on Linux.
 The CLI prints text, JSON or CSV. It has no tuning commands, daemon, installer or
 firmware write path.
 
-See the [roadmap](ROADMAP.md) for proposed v0.2.0 features and longer-term plans.
-
-The [passive diagnostics](#passive-diagnostics) and [hardware reports](#hardware-reports)
-require a development build. The v0.1.0 archive predates these commands.
+Version 0.2.0 adds [passive diagnostics](#passive-diagnostics) and
+[hardware reports](#hardware-reports). See the [roadmap](ROADMAP.md) for
+planned features.
 
 ## Install on x86-64 Linux
 
@@ -21,6 +25,42 @@ sha256sum -c checksums.txt &&
   install -Dm755 ryzenctl "$HOME/.local/bin/ryzenctl"
 "$HOME/.local/bin/ryzenctl" doctor
 ```
+
+### Manuals and shell completions
+
+Archives built with the new packaging workflow include section 1 manuals
+and five shell completion files. These extras are absent from v0.1.0.
+From the extracted directory, read a page directly or install all pages
+for your user.
+
+```sh
+man -l man/man1/ryzenctl-bios-diff.1
+install -Dm644 -t "$HOME/.local/share/man/man1" man/man1/*.1
+man ryzenctl
+man ryzenctl-profile-validate
+```
+
+For Zsh, install the completion file and add the directory to `fpath`
+before your existing `compinit` call in `~/.zshrc`.
+
+```zsh
+install -Dm644 completions/_ryzenctl "$HOME/.local/share/zsh/site-functions/_ryzenctl"
+```
+
+```zsh
+fpath=("$HOME/.local/share/zsh/site-functions" $fpath)
+```
+
+For Bash with bash-completion or Fish, install the matching file.
+
+```sh
+install -Dm644 completions/ryzenctl.bash "$HOME/.local/share/bash-completion/completions/ryzenctl"
+install -Dm644 completions/ryzenctl.fish "$HOME/.config/fish/completions/ryzenctl.fish"
+```
+
+For PowerShell, dot-source `completions/ryzenctl.ps1` in your profile.
+For Elvish, install `completions/ryzenctl.elv` in your module directory
+and load it with `use ryzenctl`.
 
 ## Build from source
 
@@ -338,7 +378,11 @@ cargo rustdoc --locked --lib -- -D warnings -D missing-docs
 Open `target/doc/ryzenctl/index.html` after building the API docs.
 
 The [library](src/lib.rs) separates Linux telemetry from firmware inspection.
-The [CLI](src/main.rs) handles arguments, presentation, JSON and exit codes.
+The [CLI](src/main.rs) and [manual generator](examples/manpages.rs) share
+the [Clap command definitions](src/cli.rs). Run `scripts/package.sh` on
+x86-64 Linux to build and verify the release archive under `target/dist/`.
+To generate just the manuals, run
+`cargo run --locked --example manpages -- target/man/man1`.
 The [EFI reader](src/firmware/mod.rs) validates identity, opens only compiled
 variable names with read-only handles and strips the
 [efivarfs prefix](https://docs.kernel.org/filesystems/efivarfs.html).
@@ -372,21 +416,48 @@ the catalog and rebuild for new boards using the supported encodings.
 A new storage format may require a new decoder. An unknown board or BIOS
 version never falls back to the nearest known profile.
 
+## Maintenance and security
+
+[Dependabot](.github/dependabot.yml) checks Cargo dependencies and GitHub
+Actions weekly. The [Security workflow](.github/workflows/security.yml)
+runs CodeQL for Rust and GitHub Actions and audits `Cargo.lock` against
+RustSec advisories on pull requests, pushes to `main` and Mondays.
+To check the lockfile locally with cargo-audit installed, run `cargo audit`.
+
 ## Releases
 
 CI checks formatting, Clippy, tests and API documentation on pull requests
 and pushes to `main`. To publish a version, update `Cargo.toml` and
 `Cargo.lock`, then publish a GitHub release from the tested commit using
-a matching tag such as `v0.1.0` or `v0.2.0-rc.1`.
+a matching tag such as `v0.2.0` or `v0.2.0-rc.1`.
 
 Publishing a release or prerelease starts the Release workflow. Pushing a
 tag alone does not start it. The workflow builds and tests the tagged source
 on Ubuntu 24.04 x86-64, then attaches the archive and SHA-256 checksum.
-The archive contains the binary, README and license.
+The archive contains the binary, README, license, manuals and completions.
 
-To retry, open **Actions → Release → Run workflow** and enter the existing
-release tag. Uploads preserve existing assets. If an earlier upload partially
-succeeded, remove the incomplete pair before retrying.
+The release workflow generates GitHub build provenance for the archive
+and checksum file before upload. For releases using this workflow, verify
+both downloads before extraction with the GitHub CLI. Replace the example
+tag with the release you downloaded. The v0.1.0 files predate attestations.
+
+```sh
+tag=v0.2.0
+verify_ryzenctl_asset() {
+  gh attestation verify "$1" --repo mqasimca/ryzenctl \
+    --signer-workflow mqasimca/ryzenctl/.github/workflows/release.yml \
+    --source-ref "refs/tags/$tag"
+}
+verify_ryzenctl_asset ryzenctl-linux-x86_64.tar.gz &&
+  verify_ryzenctl_asset checksums.txt &&
+  sha256sum -c checksums.txt
+```
+
+To retry a build, rerun the original release workflow or dispatch it at
+the existing release tag with `gh workflow run release.yml --ref "$tag" -f tag="$tag"`.
+The workflow checks the tag and source commit before building. Uploads
+preserve existing assets. If an earlier upload partially succeeded, remove
+the incomplete pair before retrying.
 
 ## License
 

@@ -51,7 +51,7 @@ struct Member {
     count: usize,
 }
 type Members = BTreeMap<String, Member>;
-fn identifier(s: &str) -> bool {
+pub(super) fn identifier(s: &str) -> bool {
     !s.is_empty() && s.len() <= 160 && s.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
 }
 
@@ -71,7 +71,10 @@ struct LayoutBlock {
 
 fn check_layout(layout: Layout) -> Result<Value, Error> {
     let catalog = profile::validated(CATALOG)?;
-    if layout.kind != "offline_layout" || layout.board_label.is_empty() || layout.blocks.is_empty()
+    if layout.kind != "offline_layout"
+        || layout.board_label.trim().is_empty()
+        || layout.board_label.contains(char::is_control)
+        || layout.blocks.is_empty()
     {
         return Err(Error::Invalid("expected a generated offline layout"));
     }
@@ -113,7 +116,10 @@ fn check_layout(layout: Layout) -> Result<Value, Error> {
     )
 }
 
-fn declarations(text: &str) -> BTreeMap<String, (usize, Members)> {
+type Declarations = BTreeMap<String, (usize, Members)>;
+
+fn declarations(text: &str) -> Result<Declarations, Error> {
+    let mut definitions = BTreeMap::new();
     let mut layouts = BTreeMap::new();
     for part in text.split("typedef struct {").skip(1) {
         let Some((body, tail)) = part.split_once('}') else {
@@ -126,6 +132,14 @@ fn declarations(text: &str) -> BTreeMap<String, (usize, Members)> {
         if !identifier(name) {
             continue;
         }
+        // Some exports repeat an identical typedef. A different body makes
+        // both this type and any structures using its size ambiguous.
+        if let Some(previous) = definitions.insert(name, body.trim()) {
+            if previous != body.trim() {
+                return Err(Error::Invalid("conflicting CMO type definitions"));
+            }
+            continue;
+        }
         let mut offset = 0usize;
         let mut members = Members::new();
         let valid = body
@@ -134,8 +148,8 @@ fn declarations(text: &str) -> BTreeMap<String, (usize, Members)> {
             .filter(|s| !s.is_empty())
             .all(|line| {
                 let Some((ty, field)) = line
-                    .split_once(';')
-                    .and_then(|(decl, _)| decl.split_once(char::is_whitespace))
+                    .strip_suffix(';')
+                    .and_then(|decl| decl.split_once(char::is_whitespace))
                 else {
                     return false;
                 };
@@ -182,11 +196,11 @@ fn declarations(text: &str) -> BTreeMap<String, (usize, Members)> {
                 offset += width * count;
                 true
             });
-        if valid {
+        if valid && !members.is_empty() {
             layouts.insert(name.to_owned(), (offset, members));
         }
     }
-    layouts
+    Ok(layouts)
 }
 
 /// Inspect an ASUS CMO export. Set `generate` to include packed member offsets, widths and counts. No firmware settings are applied.
@@ -214,7 +228,7 @@ pub fn cmo(path: &Path, generate: bool) -> Result<Value, Error> {
     }
     let body =
         std::str::from_utf8(&raw[72..]).map_err(|_| Error::Invalid("non-text CMO declarations"))?;
-    let layouts = declarations(body);
+    let layouts = declarations(body)?;
     let catalog = profile::validated(CATALOG)?;
     let mut blocks = BTreeMap::new();
     for part in body.split("$ProfileData(").skip(1) {
@@ -264,12 +278,17 @@ pub fn cmo(path: &Path, generate: bool) -> Result<Value, Error> {
 mod tests {
     use super::*;
     #[test]
-    fn packed_types() {
+    fn packed_types() -> Result<(), Error> {
         let d = declarations(
             "typedef struct {\n UINT16 A[3];\n} Child;\ntypedef struct {\n UINT8 X;\n Child items[2];\n} Parent;",
-        );
+        )?;
         assert_eq!(d["Parent"].0, 13);
         assert_eq!(d["Parent"].1["items"].offset, 1);
-        assert!(declarations("typedef struct {\n UNKNOWN X;\n} Bad;").is_empty());
+        assert!(declarations("typedef struct {\n UNKNOWN X;\n} Bad;")?.is_empty());
+        assert!(declarations("typedef struct { UINT8 X; UINT8 Y; } Bad;")?.is_empty());
+        let a = "typedef struct { UINT8 X; } A;";
+        assert_eq!(declarations(&a.repeat(2))?["A"].0, 1);
+        assert!(declarations(&format!("{a}typedef struct {{ UINT16 Y; }} A;")).is_err());
+        Ok(())
     }
 }

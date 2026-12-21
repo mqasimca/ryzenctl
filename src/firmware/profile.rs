@@ -78,15 +78,19 @@ impl Profile {
     fn validate(&self) -> Result<(), Error> {
         let mut labels = BTreeSet::new();
         let mut has_curve = false;
-        if self.board.trim().is_empty() || self.blocks.is_empty() || self.versions.is_empty() {
+        if self.board.trim().is_empty()
+            || self.board.contains(char::is_control)
+            || self.blocks.is_empty()
+            || self.versions.is_empty()
+        {
             return Err(Error::Invalid("empty profile"));
         }
         for (name, b) in &self.blocks {
             if name.is_empty()
                 || name.eq_ignore_ascii_case("AMITSESetup")
-                || b.structure
-                    .as_deref()
-                    .is_some_and(|s| s.eq_ignore_ascii_case("AMITSESETUP"))
+                || b.structure.as_deref().is_some_and(|s| {
+                    !super::catalog::identifier(s) || s.eq_ignore_ascii_case("AMITSESETUP")
+                })
                 || !name.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'_')
                 || !valid_guid(&b.guid)
                 || !(1..=1048576).contains(&b.size)
@@ -98,6 +102,7 @@ impl Profile {
             };
             for f in &b.fields {
                 if f.label.trim().is_empty()
+                    || f.label.contains(char::is_control)
                     || f.section == Section::Curve
                     || !labels.insert((f.section, &f.label))
                     || !matches!(f.width, 1 | 2 | 4)
@@ -147,10 +152,23 @@ impl Profile {
 pub(super) fn validated(json: &str) -> Result<Vec<Profile>, Error> {
     let catalog: Vec<Profile> = serde_json::from_str(json)?;
     let mut pairs = BTreeSet::new();
+    let mut structures = BTreeMap::new();
     for profile in &catalog {
         profile.validate()?;
+        // Offline CMO matching uses only the structure name across all boards.
+        for (name, block) in &profile.blocks {
+            if let Some(structure) = &block.structure
+                && let Some(prev) = structures.insert(structure, name)
+                && prev != name
+            {
+                return Err(Error::Invalid("ambiguous CMO structure mapping"));
+            }
+        }
         for v in &profile.versions {
-            if v.is_empty() || !pairs.insert((&profile.board, v)) {
+            if v.trim().is_empty()
+                || v.contains(char::is_control)
+                || !pairs.insert((&profile.board, v))
+            {
                 return Err(Error::Invalid("empty or ambiguous firmware match"));
             }
         }
