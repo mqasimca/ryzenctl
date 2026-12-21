@@ -4,7 +4,20 @@ Read stored firmware settings and current AMD Ryzen telemetry on Linux.
 The CLI prints text, JSON or CSV. It has no tuning commands, daemon, installer or
 firmware write path.
 
-## Quick start
+## Install on x86-64 Linux
+
+Download `ryzenctl-linux-x86_64.tar.gz` and `checksums.txt` from the same
+[GitHub release](https://github.com/mqasimca/ryzenctl/releases). In a fresh
+directory containing both files, run these commands.
+
+```sh
+sha256sum -c checksums.txt &&
+  tar -xzf ryzenctl-linux-x86_64.tar.gz &&
+  install -Dm755 ryzenctl "$HOME/.local/bin/ryzenctl"
+"$HOME/.local/bin/ryzenctl" doctor
+```
+
+## Build from source
 
 Use stable Rust with Cargo. Development and testing used Rust 1.100.1.
 
@@ -249,6 +262,22 @@ the catalog and rebuild for new boards using the supported encodings.
 
 A new storage format may require a new decoder. An unknown board or BIOS
 version never falls back to the nearest known profile.
+
+## Releases
+
+CI checks formatting, Clippy, tests and API documentation on pull requests
+and pushes to `main`. To publish a version, update `Cargo.toml` and
+`Cargo.lock`, then publish a GitHub release from the tested commit using
+a matching tag such as `v0.1.0` or `v0.2.0-rc.1`.
+
+Publishing a release or prerelease starts the Release workflow. Pushing a
+tag alone does not start it. The workflow builds and tests the tagged source
+on Ubuntu 24.04 x86-64, then attaches the archive and SHA-256 checksum.
+The archive contains the binary, README and license.
+
+To retry, open **Actions → Release → Run workflow** and enter the existing
+release tag. Uploads preserve existing assets. If an earlier upload partially
+succeeded, remove the incomplete pair before retrying.
 
 ## License
 
